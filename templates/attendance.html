@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Admin Panel</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f8f9fa; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .logout { background-color: #dc3545; color: white; padding: 10px 15px; text-decoration: none; border-radius: 4px; }
+        .logout:hover { background-color: #c82333; }
+        .filters { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .filters form { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+        .filters label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .filters input, .filters button { padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        .filters button { background-color: #007bff; color: white; cursor: pointer; }
+        .filters button:hover { background-color: #0056b3; }
+        table { width: 100%; border-collapse: collapse; background: white; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f8f9fa; font-weight: bold; }
+        tr:hover { background-color: #f1f1f1; }
+        .status-present { color: green; }
+        .status-absent { color: red; }
+        .edit-form { display: inline; }
+        .edit-form select { padding: 4px; border: 1px solid #ddd; border-radius: 4px; }
+        .edit-form button { padding: 4px 8px; background-color: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; margin-left: 5px; }
+        .edit-form button:hover { background-color: #218838; }
+        .flash { color: green; margin-bottom: 10px; padding: 10px; background-color: #d4edda; border: 1px solid #c3e6cb; border-radius: 4px; }
+        .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+        @media (max-width: 768px) {
+            .filters form { flex-direction: column; align-items: stretch; }
+            table { font-size: 14px; }
+            th, td { padding: 8px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>Attendance Admin Panel</h1>
+        <a href="{{ url_for('logout') }}" class="logout" aria-label="Logout">Logout</a>
+    </header>
+
+    <main>
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            <div class="flash">{{ messages[0] }}</div>
+        {% endif %}
+    {% endwith %}
+
+    <section class="filters" aria-label="Filter attendance records">
+        <form method="get">
+            <div>
+                <label for="name">Filter by Name:</label>
+                <input type="text" id="name" name="name" value="{{ filter_name }}" aria-describedby="name-help">
+                <span id="name-help" class="sr-only">Enter student name to filter records</span>
+            </div>
+            <div>
+                <label for="date">Filter by Date (YYYY-MM-DD):</label>
+                <input type="date" id="date" name="date" value="{{ filter_date }}" aria-describedby="date-help">
+                <span id="date-help" class="sr-only">Select date to filter records</span>
+            </div>
+            <button type="submit">Filter</button>
+        </form>
+    </section>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Date</th>
+                <th>First Seen</th>
+                <th>Last Seen</th>
+                <th>Detections</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for record in records %}
+            <tr>
+                <td>{{ record.Name }}</td>
+                <td>{{ record.Date }}</td>
+                <td>{{ record.FirstSeen }}</td>
+                <td>{{ record.LastSeen }}</td>
+                <td>{{ record.Detections }}</td>
+                <td class="{% if record.Display_Status == 'Present' %}status-present{% elif record.Display_Status == 'Absent' %}status-absent{% endif %}">{{ record.Display_Status }}</td>
+                <td>
+                    <form class="edit-form" method="post" onsubmit="return confirm('Are you sure you want to update this status?')">
+                        <input type="hidden" name="student_name" value="{{ record.Name }}">
+                        <input type="hidden" name="date" value="{{ record.Date }}">
+                        <select name="status">
+                            <option value="Present" {% if record.Display_Status == 'Present' %}selected{% endif %}>Present</option>
+                            <option value="Absent" {% if record.Display_Status == 'Absent' %}selected{% endif %}>Absent</option>
+                        </select>
+                        <button type="submit">Update</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </main>
+</body>
+</html>
